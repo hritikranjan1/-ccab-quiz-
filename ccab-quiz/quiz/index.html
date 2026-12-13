@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CCAB Team Quiz | By Hritik Ranjan</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section id="setup" class="panel">
+    <header class="brand"><b>Certificate Course in Active Basic IT (CCAB)</b><span>By Hritik Ranjan</span></header>
+    <h1>CCAB Team Quiz</h1>
+    <p>Three teams. One question at a time. You have 30 seconds. Think fast and win!</p>
+    <label>Session <select id="session"></select></label>
+    <div class="row">
+      <label class="c0">Team 1 <input class="name" value="Team A"></label>
+      <label class="c1">Team 2 <input class="name" value="Team B"></label>
+      <label class="c2">Team 3 <input class="name" value="Team C"></label>
+    </div>
+    <div class="row">
+      <label>Correct answer <input id="full" type="number" value="2"></label>
+      <label>Correct after pass <input id="bonus" type="number" value="1"></label>
+      <label>Negative marks <input id="neg" type="number" value="1" min="0"></label>
+    </div>
+    <label class="check"><input id="passWrong" type="checkbox" checked> Also pass the question after a wrong answer</label>
+    <label>Session file (choose only if it does not load) <input id="file" type="file" accept=".html"></label>
+    <button id="begin" class="main">Start the quiz</button>
+    <p id="error" role="alert"></p>
+  </section>
+
+  <section id="game" class="panel" hidden>
+    <header class="brand"><b>Certificate Course in Active Basic IT (CCAB)</b><span>By Hritik Ranjan</span></header>
+    <div id="scores" class="row"></div>
+    <div class="status"><span id="count"></span><strong id="turn"></strong><span id="time">30</span></div>
+    <div class="bar"><i id="fill"></i></div>
+    <h2 id="question"></h2>
+    <div id="options"></div>
+    <p id="msg" aria-live="polite"></p>
+    <div class="actions">
+      <button id="start" class="main">Start timer</button>
+      <button id="pass">Pass</button>
+      <button id="next" class="main">Next question</button>
+      <button id="end">End quiz</button>
+    </div>
+  </section>
+
+  <section id="result" class="panel" hidden>
+    <header class="brand"><b>Certificate Course in Active Basic IT (CCAB)</b><span>By Hritik Ranjan</span></header>
+    <h1 id="winner"></h1>
+    <ol id="ranking"></ol>
+    <button class="main" onclick="location.reload()">New quiz</button>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
