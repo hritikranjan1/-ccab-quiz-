@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CCAB Assignments | By Hritik Ranjan</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+a{color:#ffd84d}
+fieldset{border:2px solid #4c8a7d;border-radius:12px;padding:10px 14px;background:#1c524880;animation:rise .4s ease}
+legend{font-weight:800;padding:0 6px}
+fieldset label{display:flex;gap:8px;align-items:center;padding:6px;border-radius:8px;cursor:pointer}
+fieldset label:hover{background:#ffffff26}
+fieldset input{width:auto}
+#list{display:grid;gap:12px}
+@media print{body{background:#fff;color:#000;animation:none}.brand span,h1{color:#000}.noprint{display:none}fieldset{background:none;border-color:#000;break-inside:avoid}}
+</style>
+</head>
+<body>
+<main class="panel">
+  <header class="brand"><b>Certificate Course in Active Basic IT (CCAB)</b><span>By Hritik Ranjan</span></header>
+  <h1>Assignments</h1>
+  <p class="noprint"><a href="index.html">Go to Team Quiz</a></p>
+  <div class="row noprint">
+    <label>Assignment <select id="session"></select></label>
+    <label>Student name <input id="student" placeholder="Your name"></label>
+    <label>Print <button class="main" onclick="print()">Print assignment</button></label>
+  </div>
+  <p id="error" role="alert"></p>
+  <h2 id="title"></h2>
+  <p>Choose one option for each question. Your teacher will check the answers.</p>
+  <div id="list"></div>
+  <p id="done" class="noprint"></p>
+</main>
+<script src="assignment.js"></script>
+</body>
+</html>

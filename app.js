@@ -20,9 +20,8 @@ $('begin').onclick = async () => {
     let html;
     if (picked) html = await picked.text();
     else {
-      let res = await fetch('sessions/' + name).catch(() => null);
-      if (!res?.ok) res = await fetch(name); // files uploaded without the folder
-      if (!res.ok) throw new Error();
+      const res = await fetch('sessions/' + name).catch(() => null);
+      if (!res?.ok) throw new Error(`${name} was not found (error ${res?.status ?? 'network'}). Check that it is inside the sessions folder and the name is exactly ${name}.`);
       html = await res.text();
     }
     const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -30,10 +29,10 @@ $('begin').onclick = async () => {
       const [text, ...options] = li.textContent.split('|').map(s => s.trim());
       return { text, answer: options[0], options: shuffle([...options]) };
     }).filter(x => x.options.length === 4);
-    if (!questions.length) throw new Error();
+    if (!questions.length) throw new Error(`${name} was found but has no valid questions. Each line must look like: <li>Question | Correct | Wrong | Wrong | Wrong</li> inside <ol id="bank">.`);
     questions = shuffle(questions).slice(0, Math.max(3, Number($('total').value) || 30));
-  } catch {
-    $('error').textContent = `${picked ? picked.name : name} could not be loaded. Please choose it in the "Session file" box.`;
+  } catch (e) {
+    $('error').textContent = location.protocol === 'file:' ? 'This page is opened as a local file. Please choose the session file in the "Session file" box, or use the GitHub Pages link.' : (e.message || `${name} could not be loaded.`);
     return;
   }
   teams = [...document.querySelectorAll('.name')].map((i, n) => i.value.trim() || 'Team ' + (n + 1));
@@ -185,3 +184,19 @@ function beep(...notes) {
     o.stop(t + .25);
   });
 }
+
+// Show only the sessions whose files exist in the sessions folder
+(async () => {
+  if (location.protocol === 'file:') return;
+  const opts = [...$('session').options];
+  await Promise.all(opts.map(async o => {
+    try {
+      const r = await fetch(`sessions/session${String(o.value).padStart(2, '0')}.html`);
+      if (!r.ok) throw 0;
+      const t = new DOMParser().parseFromString(await r.text(), 'text/html').title;
+      if (t) o.text = t;
+    } catch { o.disabled = true; o.text += ' (coming soon)'; }
+  }));
+  const first = opts.find(o => !o.disabled);
+  if (first) first.selected = true;
+})();

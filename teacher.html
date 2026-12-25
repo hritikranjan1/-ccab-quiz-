@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teacher Panel | CCAB | By Hritik Ranjan</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.card{background:#ffffff1f;border-radius:12px;padding:14px}
+textarea{width:100%;min-height:150px;font:14px monospace;padding:8px;border-radius:8px;border:0}
+.q{margin:10px 0;padding:10px;border-radius:10px;background:#1c524880}
+.q ul{list-style:none;padding:0;margin:6px 0;display:grid;gap:4px}
+.q li{padding:4px 8px;border-radius:6px}
+.q li.ok{background:#2faa5f;font-weight:800}
+.exp{color:#ffd84d;margin:4px 0 0}
+@media print{body{background:#fff;color:#000;animation:none}.noprint{display:none}.q{background:none;border:1px solid #000;break-inside:avoid}.q li.ok{background:#ddd}.exp,.brand span,h1{color:#000}}
+</style>
+</head>
+<body>
+<main class="panel">
+  <header class="brand"><b>Certificate Course in Active Basic IT (CCAB)</b><span>By Hritik Ranjan</span></header>
+  <h1>Teacher Panel</h1>
+  <section class="card panel noprint">
+    <h2>1. View answer key</h2>
+    <div class="row">
+      <label>Session number <input id="vn" type="number" min="1" max="61" value="1"></label>
+      <label>Password <input id="vp" type="password" autocomplete="off"></label>
+      <label>&nbsp;<button id="view" class="main">Show answer key</button></label>
+    </div>
+    <p id="verr" role="alert"></p>
+  </section>
+  <div id="out"></div>
+  <button id="print" class="noprint" hidden onclick="print()">Print answer key</button>
+  <section class="card panel noprint">
+    <h2>2. Create assignment files</h2>
+    <div class="row">
+      <label>Session number <input id="mn" type="number" min="1" max="61" value="2"></label>
+      <label>Title <input id="mt" placeholder="Assignment 2: Software"></label>
+      <label>New password <input id="mp" type="password" autocomplete="off"></label>
+    </div>
+    <label>One question per line:<br>Question | Option A | Option B | Option C | Option D | Correct letter | Explanation
+      <textarea id="master"></textarea></label>
+    <button id="make" class="main">Create 2 files</button>
+    <p id="merr" role="alert"></p>
+    <p>Upload <b>assignmentNN.html</b> to the <b>assignments</b> folder and <b>keyNN.enc</b> to <b>assignments/keys</b>. Keep your question file private.</p>
+  </section>
+</main>
+<script>
+// CRYPTO-START
+const b64 = u => { let s = ''; u.forEach(c => s += String.fromCharCode(c)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function derive(pw, salt) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 200000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function enc(text, pw) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await derive(pw, salt), new TextEncoder().encode(text)));
+  return JSON.stringify({ s: b64(salt), i: b64(iv), c: b64(ct) });
+}
+async function dec(json, pw) {
+  const o = JSON.parse(json);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(o.i) }, await derive(pw, unb64(o.s)), unb64(o.c)));
+}
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function parseMaster(text) {
+  return text.split('\n').map(l => l.trim()).filter(Boolean).map((l, i) => {
+    const p = l.split('|').map(s => s.trim());
+    if (p.length !== 7 || p.some(x => !x) || !/^[ABCD]$/.test(p[5])) throw new Error(`Line ${i + 1} must be: Question | A | B | C | D | Correct letter (A-D) | Explanation`);
+    return { q: p[0], o: p.slice(1, 5), a: p[5], e: p[6] };
+  });
+}
+function makeHtml(title, rows) {
+  return `<!DOCTYPE html>\n<meta charset="UTF-8">\n<title>${esc(title)}</title>\n<ol id="bank">\n${rows.map(r => `<li>${esc([r.q, ...r.o].join(' | '))}</li>`).join('\n')}\n</ol>\n`;
+}
+const makeKey = (rows, pw) => enc(JSON.stringify(rows.map(r => ({ a: r.a, e: r.e }))), pw);
+// CRYPTO-END
+
+const $ = id => document.getElementById(id);
+const nn = n => String(n).padStart(2, '0');
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+
+$('view').onclick = async () => {
+  const n = nn($('vn').value);
+  $('verr').textContent = '';
+  $('out').replaceChildren();
+  $('print').hidden = true;
+  try {
+    const [a, k] = await Promise.all([fetch(`assignments/assignment${n}.html`), fetch(`assignments/keys/key${n}.enc`)]);
+    if (!a.ok || !k.ok) throw new Error(`Files for session ${+n} were not found in the assignments folder.`);
+    const doc = new DOMParser().parseFromString(await a.text(), 'text/html');
+    const rows = [...doc.querySelectorAll('#bank li')].map(li => li.textContent.split('|').map(s => s.trim()));
+    let keys;
+    try { keys = JSON.parse(await dec(await k.text(), $('vp').value)); }
+    catch { throw new Error('Wrong password, or the key file is damaged.'); }
+    $('out').replaceChildren(el('h2', '', doc.title), ...rows.map(([q, ...o], i) => {
+      const d = el('div', 'q'), ul = el('ul');
+      o.forEach((t, j) => ul.append(el('li', 'ABCD'[j] === keys[i]?.a ? 'ok' : '', `(${'ABCD'[j]}) ${t}`)));
+      d.append(el('b', '', `Q${i + 1}. ${q}`), ul, el('p', 'exp', `Answer: ${keys[i]?.a}. ${keys[i]?.e}`));
+      return d;
+    }));
+    $('print').hidden = false;
+  } catch (e) { $('verr').textContent = e.message; }
+};
+
+const save = (name, text) => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  a.download = name;
+  a.click();
+};
+
+$('make').onclick = async () => {
+  $('merr').textContent = '';
+  try {
+    const pw = $('mp').value, n = nn($('mn').value);
+    if (pw.length < 8) throw new Error('Please use a password with at least 8 characters.');
+    const rows = parseMaster($('master').value);
+    if (!rows.length) throw new Error('Please add the questions.');
+    save(`assignment${n}.html`, makeHtml($('mt').value.trim() || `Assignment ${+n}`, rows));
+    save(`key${n}.enc`, await makeKey(rows, pw));
+    $('merr').textContent = `Done: ${rows.length} questions. Two files were downloaded.`;
+  } catch (e) { $('merr').textContent = e.message; }
+};
+</script>
+</body>
+</html>
